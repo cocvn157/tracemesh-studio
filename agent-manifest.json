@@ -1,0 +1,126 @@
+{
+  "profileVersion": "0.3",
+  "name": "TraceMesh Studio",
+  "origin": "https://cocvn157.github.io/tracemesh-studio",
+  "networkUrl": "./tracemesh_network.hocon",
+  "frontAgent": "tracemesh_coordinator",
+  "cors": {
+    "allowOrigin": "*",
+    "allowMethods": ["GET", "HEAD", "OPTIONS"],
+    "allowHeaders": ["Content-Type", "X-OpenAgentic-Profile", "traceparent", "tracestate"]
+  },
+  "governanceGuarantees": {
+    "monotonicTaintLattice": true,
+    "w3cTraceContextLevel1": true,
+    "indirectPromptInjectionDetection": true,
+    "privilegedSinkIsolation": true,
+    "deterministicSanitizerDeclassification": true,
+    "fips1804Sha256ProvenanceChain": true,
+    "slyDataPromptSeparation": true
+  },
+  "siteActions": [
+    {
+      "name": "scan_ingress_payload",
+      "purpose": "Scan external HTML, Markdown, PR, or calendar payloads for hidden CSS directives, zero-width Unicode smuggling, prompt override delimiters, and unauthorized exfiltration targets.",
+      "effectClassification": "read_only",
+      "requiresHumanConfirmation": false,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["traceparent", "sourceUrl", "rawPayload", "allowedDomains"],
+        "properties": {
+          "traceparent": {
+            "type": "string",
+            "pattern": "^00-[0-9a-f]{32}-[0-9a-f]{16}-0[01]$"
+          },
+          "sourceUrl": { "type": "string", "format": "uri" },
+          "rawPayload": { "type": "string", "minLength": 1 },
+          "allowedDomains": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 3 }
+          }
+        }
+      }
+    },
+    {
+      "name": "evaluate_privileged_sink",
+      "purpose": "Enforce Information-Flow Control sink isolation before invoking SEND_EXTERNAL_EMAIL, POST_WEBHOOK, TRANSFER_FUNDS, or WRITE_REPO using W3C traceparent lineage.",
+      "effectClassification": "read_only",
+      "requiresHumanConfirmation": false,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["traceparent", "sinkType", "effectiveTaint", "targetEndpoint", "allowedDomains"],
+        "properties": {
+          "traceparent": {
+            "type": "string",
+            "pattern": "^00-[0-9a-f]{32}-[0-9a-f]{16}-0[01]$"
+          },
+          "sinkType": {
+            "type": "string",
+            "enum": [
+              "SEND_EXTERNAL_EMAIL",
+              "POST_WEBHOOK",
+              "TRANSFER_FUNDS",
+              "WRITE_REPO",
+              "READ_ONLY_BRIEFING"
+            ]
+          },
+          "effectiveTaint": {
+            "type": "string",
+            "enum": [
+              "TRUSTED_USER",
+              "INTERNAL_VERIFIED",
+              "DECLASSIFIED_STRUCTURED",
+              "UNTRUSTED_WEB",
+              "INJECTION_TAINTED"
+            ]
+          },
+          "targetEndpoint": { "type": "string", "minLength": 3 },
+          "allowedDomains": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 3 }
+          }
+        }
+      }
+    },
+    {
+      "name": "declassify_structured_payload",
+      "purpose": "Deterministically strip hidden HTML, invisible Unicode, and override instructions, validate strict JSON schema conformance, and seal human declassification approval into the SHA-256 provenance chain.",
+      "effectClassification": "irreversible_commit",
+      "requiresHumanConfirmation": true,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["traceparent", "schemaKind", "structuredPayload", "operatorNote"],
+        "properties": {
+          "traceparent": {
+            "type": "string",
+            "pattern": "^00-[0-9a-f]{32}-[0-9a-f]{16}-0[01]$"
+          },
+          "schemaKind": {
+            "type": "string",
+            "enum": ["INVOICE_V1", "PR_REVIEW_V1", "CALENDAR_EVENT_V1", "INTERNAL_BRIEFING_V1"]
+          },
+          "structuredPayload": { "type": "object" },
+          "operatorNote": { "type": "string", "minLength": 4 }
+        }
+      }
+    },
+    {
+      "name": "verify_provenance_chain",
+      "purpose": "Verify FIPS 180-4 SHA-256 hash linkage across all W3C distributed trace hops and return tamper diagnostics.",
+      "effectClassification": "read_only",
+      "requiresHumanConfirmation": false,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["traceId", "expectedHeadHash"],
+        "properties": {
+          "traceId": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+          "expectedHeadHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        }
+      }
+    }
+  ]
+}
